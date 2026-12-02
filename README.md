@@ -16,11 +16,24 @@ This app uses native modules (SQLCipher and a small local module), so it **doesn
 
 ```bash
 npm install
-npm run ios       # builds and launches on the iOS simulator (expo run:ios)
-npm run android   # builds and launches on an Android emulator/device (expo run:android)
+npm run ios       # development build on the iOS simulator
+npm run android   # development build on an Android emulator/device
 ```
 
 After the first native build, `npm start` is enough for JS-only changes.
+
+### Development and release builds
+
+There are two variants (see `app.config.ts`), which install side by side with separate data:
+
+| | Development | Release |
+|---|---|---|
+| App name | PolyPocket Dev | PolyPocket |
+| ID | `com.lexfuller.polypocket.dev` | `com.lexfuller.polypocket` |
+| Link scheme | `polypocket-dev://` | `polypocket://` |
+| Build | `npm run android` / `npm run ios` (loads JS from `npm start`) | `npm run android:release` / `npm run ios:release` (JS built in) |
+
+The variant comes from `APP_VARIANT=development`, which the scripts set. The native folders are generated for one variant at a time, so each build script regenerates them (`prebuild --clean`). Start Metro with `npm start` (it sets the variant too), or the development app gets the release app's link scheme.
 
 ## Scripts
 

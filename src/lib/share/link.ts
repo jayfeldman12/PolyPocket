@@ -1,5 +1,5 @@
 /**
- * Share links for QR codes (docs/SPEC.md §8.2): `polypocket://share/receive?d=<data>`, where
+ * Share links for QR codes (docs/SPEC.md §8.2): `<scheme>://share/receive?d=<data>`, where
  * data is the profiles' JSON, deflated and base64url-encoded. Scanning the code with a phone's
  * camera opens PolyPocket's Import screen. Text only (pictures don't fit), and like share files
  * it isn't encrypted. Pure, so it's unit tested.
@@ -11,7 +11,10 @@ import { base64ToBytes, bytesToBase64 } from '../base64';
 import { ShareFileError, type ShareContents } from './format';
 import { type SharedProfile, sharedProfileSchema } from './profile';
 
-export const SHARE_LINK_BASE = 'polypocket://share/receive?d=';
+/** The release app's scheme; the development build has its own (app.config.ts). */
+export const DEFAULT_SCHEME = 'polypocket';
+export const shareLinkBase = (scheme = DEFAULT_SCHEME) => `${scheme}://share/receive?d=`;
+export const SHARE_LINK_BASE = shareLinkBase();
 /** Longer links make QR codes too dense to scan reliably off a screen. */
 export const MAX_SHARE_LINK_LENGTH = 1800;
 
@@ -32,10 +35,11 @@ export function shareFingerprint(contents: Pick<ShareContents, 'createdAt' | 'pr
 }
 
 /** The link for these profiles (pictures left out). */
-export function encodeShareLink(profiles: readonly SharedProfile[], createdAt: string): string {
+/** `scheme`: this app's own, so the code opens the same app (release or development) on the other phone. */
+export function encodeShareLink(profiles: readonly SharedProfile[], createdAt: string, scheme = DEFAULT_SCHEME): string {
   const p = profiles.map(({ picture: _picture, ...rest }) => rest);
   const json = JSON.stringify({ v: LINK_VERSION, at: createdAt, p });
-  return SHARE_LINK_BASE + toBase64Url(deflateSync(strToU8(json), { level: 9 }));
+  return shareLinkBase(scheme) + toBase64Url(deflateSync(strToU8(json), { level: 9 }));
 }
 
 /** Reads the `d` parameter of a share link. Throws ShareFileError when it's damaged. */

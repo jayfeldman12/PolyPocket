@@ -67,7 +67,9 @@ export async function createShareFile(selections: Selection[]): Promise<File> {
 export async function createShareLink(selections: Selection[]): Promise<{ link: string; leftOutPicture: boolean }> {
   const { profiles } = await collect(selections, false);
   const leftOutPicture = selections.some((s) => s.keys.has('picture') && !!getProfileData(s.profileId)?.picture);
-  return { link: encodeShareLink(profiles, new Date().toISOString()), leftOutPicture };
+  const scheme = Constants.expoConfig?.scheme;
+  const own = typeof scheme === 'string' ? scheme : Array.isArray(scheme) ? scheme[0] : undefined;
+  return { link: encodeShareLink(profiles, new Date().toISOString(), own), leftOutPicture };
 }
 
 export async function sendShareFile(file: File): Promise<void> {

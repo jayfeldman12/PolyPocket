@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet } from 'react-native';
+import type { File } from 'expo-file-system';
+import { Alert, Platform, StyleSheet } from 'react-native';
 
 import { FormScroll } from '@/components/FormScroll';
+import { showToast } from '@/components/Toast';
 import { AppText, Button, Card, TextField } from '@/components/ui';
-import { createBackupFile, shareBackupFile } from '@/lib/backup/service';
-import { passphraseStrength } from '@/lib/passphrase';
+import { createBackupFile, saveBackupToPhone, shareBackupFile } from '@/lib/backup/service';
+import { MIN_PASSPHRASE_LENGTH, passphraseStrength } from '@/lib/passphrase';
 import { space, useTheme } from '@/theme';
 
 export default function ExportScreen() {
@@ -13,6 +15,8 @@ export default function ExportScreen() {
   const [pass, setPass] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  // Android: the encrypted file, waiting for "Save to this phone" or "Send to an app".
+  const [ready, setReady] = useState<File | null>(null);
   const strength = passphraseStrength(pass);
   const mismatch = confirm.length > 0 && confirm !== pass;
   const canSubmit = strength.acceptable && pass === confirm && !busy;
@@ -21,6 +25,11 @@ export default function ExportScreen() {
     setBusy(true);
     try {
       const file = await createBackupFile(pass);
+      // iOS's share sheet has "Save to Files"; Android's only lists apps, so offer both there.
+      if (Platform.OS === 'android') {
+        setReady(file);
+        return;
+      }
       await shareBackupFile(file);
       router.back();
     } catch (e) {
@@ -29,6 +38,37 @@ export default function ExportScreen() {
       setBusy(false);
     }
   };
+
+  const save = async () => {
+    if (!ready) return;
+    try {
+      // Backed out of the save screen: stay here to try again or send it instead.
+      if (!(await saveBackupToPhone(ready))) return;
+      showToast('Backup saved');
+      router.back();
+    } catch (e) {
+      Alert.alert("Couldn't save the backup", e instanceof Error ? e.message : String(e));
+    }
+  };
+  const send = async () => {
+    if (!ready) return;
+    await shareBackupFile(ready);
+    router.back();
+  };
+
+  if (ready) {
+    return (
+      <FormScroll contentContainerStyle={styles.content}>
+        <AppText variant="heading">Backup ready</AppText>
+        <AppText color="secondary">
+          Save it on this phone (for example in Downloads), or send it somewhere else, like a cloud drive or another
+          device. Keeping a copy off this phone protects you if the phone is lost.
+        </AppText>
+        <Button title="Save to this phone" icon="download" onPress={() => void save()} />
+        <Button title="Send to an app…" icon="share" kind="secondary" onPress={() => void send()} />
+      </FormScroll>
+    );
+  }
 
   return (
     <FormScroll contentContainerStyle={styles.content}>
@@ -45,7 +85,7 @@ export default function ExportScreen() {
           autoCapitalize="none"
           autoCorrect={false}
           textContentType="newPassword"
-          placeholder="At least 8 characters"
+          placeholder={`At least ${MIN_PASSPHRASE_LENGTH} characters`}
         />
         {pass.length > 0 && (
           <AppText variant="small" style={{ color: t.tones[strength.tone].fg }}>

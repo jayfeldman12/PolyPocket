@@ -65,9 +65,11 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "android": "expo run:android",
-    "ios": "expo run:ios",
+    "start": "APP_VARIANT=development expo start",
+    "android": "APP_VARIANT=development expo prebuild --platform android --clean --no-install && APP_VARIANT=development expo run:android",
+    "ios": "APP_VARIANT=development expo prebuild --platform ios --clean --no-install && APP_VARIANT=development expo run:ios",
+    "android:release": "expo prebuild --platform android --clean --no-install && expo run:android --variant release",
+    "ios:release": "expo prebuild --platform ios --clean --no-install && expo run:ios --configuration Release",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",

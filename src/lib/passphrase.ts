@@ -1,6 +1,6 @@
 import type { Tone } from '@/theme';
 
-export const MIN_PASSPHRASE_LENGTH = 8;
+export const MIN_PASSPHRASE_LENGTH = 6;
 
 /** A rough, honest hint. Length matters most for a passphrase guarded by a slow KDF. */
 export function passphraseStrength(p: string): { acceptable: boolean; tone: Tone; message: string } {

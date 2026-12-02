@@ -379,8 +379,8 @@ Severity details ("anaphylactic, carries an EpiPen") go in the item's note. Migr
 
 ### 7.2 Export flow
 
-1. The user enters a passphrase twice, with a strength hint, and sees: "If you forget this passphrase, this backup can't be opened."
-2. Build the payload → zip → encrypt → write to the cache dir → open the share sheet → delete the cache file afterwards.
+1. The user enters a passphrase twice (at least 6 characters, a deliberately low bar; longer is encouraged by a strength hint) and sees: "If you forget this passphrase, this backup can't be opened."
+2. Build the payload → zip → encrypt → write to the cache dir. On iOS, open the share sheet (it includes "Save to Files"). On Android, whose share sheet only lists apps, show **Save to this phone** (the system "save as" screen, `ACTION_CREATE_DOCUMENT`, via `modules/polypocket-native` `saveFileAs`: name prefilled, Downloads or anywhere) and **Send to an app…** (share sheet). Earlier exports in the cache are cleaned up on the next launch.
 3. Set `last_backup_at`.
 
 ### 7.3 Import (restore) flow
@@ -388,7 +388,7 @@ Severity details ("anaphylactic, carries an EpiPen") go in the item's note. Migr
 1. Pick the file (`expo-document-picker`) → enter passphrase → decrypt. A wrong passphrase fails the GCM tag check and shows a clear error.
 2. Read `manifest.json`. If `schemaVersion` is newer than the app, refuse: "Update PolyPocket to restore this backup."
 3. Upgrade `data.json` from older schema versions with versioned upgrader functions, then validate with zod.
-4. Show a summary ("14 people, 3 systems, 52 photos") and a warning that restoring **replaces** all current data. Offer to export the current data first.
+4. Show a summary ("14 people, 3 systems, 52 photos") and a warning that restoring **replaces** all current data. Offer to export the current data first. **Replace with this backup** restores straight away (no second confirmation; the warning is on screen).
 5. In one transaction: clear tables → insert rows. Then replace the photos directory. On any failure, roll back and leave existing data untouched.
 
 **Note:** MVP builds the whole payload in memory. If galleries get large, move to streaming or chunked encryption (a future container version).
@@ -493,7 +493,7 @@ Resolved 2026-11-27:
 2. **Home avatar:** the profile picture if set, with the emoji next to the name; otherwise the emoji.
 3. **Label colors:** chosen by the user (Settings → Labels).
 4. **Minimum OS versions:** the Expo SDK minimums.
-5. **Bundle identifier:** `com.lexfuller.polypocket` (iOS and Android).
+5. **Bundle identifier:** `com.lexfuller.polypocket` (iOS and Android). Development builds are `com.lexfuller.polypocket.dev` ("PolyPocket Dev", scheme `polypocket-dev`) via `APP_VARIANT` in `app.config.ts`, so they install next to the release app; share QR codes use the scheme of the app that made them.
 6. **Backup key derivation runs natively.** Pure-JS PBKDF2 at 600k iterations takes tens of seconds under Hermes, so `modules/polypocket-native` implements it, with a JS fallback that produces identical output.
 7. **Web layout is saved, not regenerated** (2026-12-01). Positions are stored per profile so the web stays familiar; new people are fitted in around everyone else, and **Rearrange** starts over.
 8. **One line per pair in the web** (2026-12-01). Several side-by-side lines got crowded; extra connections are listed when the line is tapped.

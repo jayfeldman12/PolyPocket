@@ -11,7 +11,7 @@ import { getDb } from '@/db/client';
 import { notifyDataChanged } from '@/db/live';
 import { setSetting } from '@/db/repo/settings';
 import * as schema from '@/db/schema';
-import { appKdf } from '@/lib/native';
+import { appKdf, saveFileAs } from '@/lib/native';
 import { photoFile, photosDirectory } from '@/lib/photos/storage';
 
 import { expoCipher } from './cipher.expo';
@@ -97,6 +97,16 @@ export async function shareBackupFile(file: File): Promise<void> {
   });
   // We can't know whether the user actually saved it, but the share sheet completing is the best signal.
   setSetting('lastBackupAt', new Date().toISOString());
+}
+
+/**
+ * Android: saves a backup with the system's "save as" screen (Downloads, Drive, an SD card…),
+ * since Android's share sheet has no "save to this phone". Returns false if the user backed out.
+ */
+export async function saveBackupToPhone(file: File): Promise<boolean> {
+  const saved = await saveFileAs(file.uri, file.name, 'application/octet-stream');
+  if (saved) setSetting('lastBackupAt', new Date().toISOString());
+  return saved;
 }
 
 /** Decrypts and validates a backup file. Throws WrongPassphraseError / BackupFormatError / BackupContentError. */

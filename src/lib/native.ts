@@ -11,6 +11,8 @@ import { type Kdf, nobleKdf } from './backup/kdf';
 interface PolyPocketNativeModule {
   excludeFromBackup(uri: string): boolean;
   pbkdf2Sha256(passwordB64: string, saltB64: string, iterations: number, keyLength: number): Promise<string>;
+  /** Android only. */
+  saveFileAs?(sourceUri: string, suggestedName: string, mimeType: string): Promise<string | null>;
 }
 
 const native = requireOptionalNativeModule<PolyPocketNativeModule>('PolyPocketNative');
@@ -33,6 +35,15 @@ export const appKdf: Kdf = async (passphrase, salt, iterations, keyLength) => {
 };
 
 export const hasNativeKdf = native != null;
+
+/**
+ * Android's "save as" screen for a file in app storage. Resolves true when saved, false when the
+ * user backed out. Throws if this build doesn't have it (an older native build).
+ */
+export async function saveFileAs(sourceUri: string, suggestedName: string, mimeType: string): Promise<boolean> {
+  if (!native?.saveFileAs) throw new Error('Saving to the phone needs the latest app build.');
+  return (await native.saveFileAs(sourceUri, suggestedName, mimeType)) !== null;
+}
 
 /** RFC 7914 §11 / RFC 6070-style vector for PBKDF2-HMAC-SHA256("password", "salt", 4096, 32). */
 const VECTOR_HEX = 'c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a';

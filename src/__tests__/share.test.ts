@@ -152,6 +152,13 @@ describe('share links (QR codes)', () => {
     expect(link.length).toBeLessThan(MAX_SHARE_LINK_LENGTH / 2);
   });
 
+  it('uses the app’s own scheme, so the dev build’s codes open the dev build', () => {
+    const p = { ...selectItems(sam(), new Set()), id: 'p1', isSelf: false };
+    const link = encodeShareLink([p], '2026-12-02T00:00:00.000Z', 'polypocket-dev');
+    expect(link.startsWith('polypocket-dev://share/receive?d=')).toBe(true);
+    expect(decodeShareLink(link.split('d=')[1]).profiles[0].name).toBe('Sam');
+  });
+
   it('rejects damaged data', () => {
     expect(() => decodeShareLink('not-a-share')).toThrow(ShareFileError);
   });

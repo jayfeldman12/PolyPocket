@@ -47,27 +47,19 @@ export default function RestoreScreen() {
     }
   };
 
-  const restore = () => {
+  // The screen already says, in red, that this replaces everything; the button says so too.
+  const restore = async () => {
     if (step.kind !== 'confirm') return;
-    Alert.alert('Replace everything?', 'All people and data currently on this phone will be replaced by the backup.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Replace',
-        style: 'destructive',
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await restoreBackup(step.contents);
-            showToast('Backup restored');
-            router.dismissAll();
-          } catch (e) {
-            Alert.alert("Couldn't restore", `Nothing was changed. ${e instanceof Error ? e.message : String(e)}`);
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+    setBusy(true);
+    try {
+      await restoreBackup(step.contents);
+      showToast('Backup restored');
+      router.dismissAll();
+    } catch (e) {
+      Alert.alert("Couldn't restore", `Nothing was changed. ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -127,7 +119,7 @@ export default function RestoreScreen() {
           </Card>
           <View style={{ gap: space.md }}>
             <Button title="Back up current data first" kind="secondary" icon="upload" onPress={() => router.push('/backup/export')} />
-            <Button title="Replace with this backup" kind="destructive" onPress={restore} loading={busy} />
+            <Button title="Replace with this backup" kind="destructive" onPress={() => void restore()} loading={busy} />
           </View>
         </>
       )}
