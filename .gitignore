@@ -41,3 +41,18 @@ example
 # generated native folders
 /ios
 /android
+
+# build output of the local native module (modules/polypocket-native)
+modules/*/android/build/
+.gradle/
+
+# built apps
+*.apk
+*.aab
+*.ipa
+
+# logs (e.g. Metro output)
+*.log
+
+# personal Claude Code settings (settings.json is shared)
+.claude/settings.local.json
