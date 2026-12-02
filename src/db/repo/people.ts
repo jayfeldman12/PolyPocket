@@ -3,6 +3,8 @@ import { and, asc, eq, inArray, max, or } from 'drizzle-orm';
 import {
   type BuiltinKey,
   type DateValue,
+  defaultReminder,
+  type Reminder,
   type FieldType,
   type FieldValue,
   BUILTIN_FIELDS,
@@ -88,6 +90,11 @@ export interface FieldDraft {
   type: FieldType;
   label: string;
   value: FieldValue;
+  /**
+   * Date fields. Undefined = not chosen: a new field gets defaultReminder(label) when saved, and
+   * an existing one keeps what it has (e.g. when a shared profile is merged in).
+   */
+  remind?: Reminder;
 }
 
 /** Profile picture as edited in the Info editor. Applied on Save (see saveAvatarDraft). */
@@ -113,7 +120,7 @@ export interface InfoDraft {
   labelColors: Record<string, string>;
   isPlural: boolean;
   membersTerm: string;
-  birthday: { id: string; value: DateValue | null };
+  birthday: { id: string; value: DateValue | null; remind?: Reminder };
   homeAddress: { id: string; value: string };
   /** Custom fields, in display order. */
   fields: FieldDraft[];
@@ -125,7 +132,7 @@ export interface InfoView {
   profile: Profile;
   avatarFile: string | null;
   labels: Label[];
-  birthday: { id: string; value: DateValue } | null;
+  birthday: { id: string; value: DateValue; remind: Reminder } | null;
   homeAddress: { id: string; value: string } | null;
   fields: FieldDraft[];
   calendars: CalendarDraft[];
@@ -147,10 +154,10 @@ export function getInfo(profileId: string): InfoView | undefined {
   for (const r of rows) {
     const value = parseFieldValue(r.type, r.value);
     if (!value) continue;
-    if (r.builtinKey === 'birthday') birthday = { id: r.id, value: value as DateValue };
+    if (r.builtinKey === 'birthday') birthday = { id: r.id, value: value as DateValue, remind: r.remindDaysBefore };
     else if (r.builtinKey === 'home_address')
       homeAddress = { id: r.id, value: (value as { address: string }).address };
-    else fields.push({ id: r.id, type: r.type, label: r.label, value });
+    else fields.push({ id: r.id, type: r.type, label: r.label, value, ...(r.type === 'date' ? { remind: r.remindDaysBefore } : {}) });
   }
   const avatarFile = p.avatarPhotoId
     ? (getDb().select({ f: photo.fileName }).from(photo).where(eq(photo.id, p.avatarPhotoId)).get()?.f ?? null)
@@ -183,21 +190,28 @@ export function infoToDraft(view: InfoView | undefined): InfoDraft {
     labelColors: {},
     isPlural: p?.isPlural ?? false,
     membersTerm: p?.membersTerm ?? '',
-    birthday: view?.birthday ?? { id: newId(), value: null },
+    // A new birthday reminds on the day.
+    birthday: view?.birthday ?? { id: newId(), value: null, remind: 0 },
     homeAddress: view?.homeAddress ?? { id: newId(), value: '' },
     fields: view?.fields ?? [],
     calendars: view?.calendars ?? [],
   };
 }
 
-/** Field rows to persist for a draft: built-ins first, then custom fields. Empty values are dropped. */
-function draftFieldRows(draft: InfoDraft) {
+/**
+ * Field rows to persist for a draft: built-ins first, then custom fields. Empty values are
+ * dropped. `existing` is each field's saved reminder, kept when the draft doesn't choose one.
+ */
+function draftFieldRows(draft: InfoDraft, existing: ReadonlyMap<string, Reminder>) {
+  const remind = (id: string, label: string, chosen: Reminder | undefined): Reminder =>
+    chosen !== undefined ? chosen : existing.has(id) ? existing.get(id)! : defaultReminder(label);
   const rows: {
     id: string;
     type: FieldType;
     label: string;
     value: string;
     builtinKey: BuiltinKey | null;
+    remindDaysBefore: Reminder;
   }[] = [];
   if (draft.birthday.value && isValidDate(draft.birthday.value)) {
     rows.push({
@@ -206,6 +220,13 @@ function draftFieldRows(draft: InfoDraft) {
       label: BUILTIN_FIELDS.birthday.label,
       value: JSON.stringify(draft.birthday.value),
       builtinKey: 'birthday',
+      // A new birthday reminds on the day unless chosen otherwise.
+      remindDaysBefore:
+        draft.birthday.remind !== undefined
+          ? draft.birthday.remind
+          : existing.has(draft.birthday.id)
+            ? existing.get(draft.birthday.id)!
+            : 0,
     });
   }
   if (draft.homeAddress.value.trim()) {
@@ -215,12 +236,20 @@ function draftFieldRows(draft: InfoDraft) {
       label: BUILTIN_FIELDS.home_address.label,
       value: JSON.stringify({ address: draft.homeAddress.value.trim() }),
       builtinKey: 'home_address',
+      remindDaysBefore: null,
     });
   }
   for (const f of draft.fields) {
     if (isEmptyValue(f.type, f.value)) continue;
     if (f.type === 'date' && !isValidDate(f.value as DateValue)) continue;
-    rows.push({ id: f.id, type: f.type, label: f.label.trim(), value: JSON.stringify(f.value), builtinKey: null });
+    rows.push({
+      id: f.id,
+      type: f.type,
+      label: f.label.trim(),
+      value: JSON.stringify(f.value),
+      builtinKey: null,
+      remindDaysBefore: f.type === 'date' ? remind(f.id, f.label, f.remind) : null,
+    });
   }
   return rows;
 }
@@ -255,8 +284,12 @@ export function savePersonInfo(id: string | null, draft: InfoDraft): string {
     setProfileLabels(tx, profileId, withPendingLabel(draft.labels, draft.labelInput), draft.labelColors);
     setProfileCalendars(tx, profileId, draft.calendars);
 
-    const before = tx.select({ id: field.id }).from(field).where(eq(field.profileId, profileId)).all();
-    const rows = draftFieldRows(draft);
+    const before = tx
+      .select({ id: field.id, remind: field.remindDaysBefore })
+      .from(field)
+      .where(eq(field.profileId, profileId))
+      .all();
+    const rows = draftFieldRows(draft, new Map(before.map((b) => [b.id, b.remind])));
     const removed = removedIds(before, rows);
     if (removed.length) tx.delete(field).where(inArray(field.id, removed)).run();
     rows.forEach((r, position) => {
@@ -264,7 +297,15 @@ export function savePersonInfo(id: string | null, draft: InfoDraft): string {
         .values({ ...r, profileId, position, updatedAt: now })
         .onConflictDoUpdate({
           target: field.id,
-          set: { type: r.type, label: r.label, value: r.value, builtinKey: r.builtinKey, position, updatedAt: now },
+          set: {
+            type: r.type,
+            label: r.label,
+            value: r.value,
+            builtinKey: r.builtinKey,
+            remindDaysBefore: r.remindDaysBefore,
+            position,
+            updatedAt: now,
+          },
         })
         .run();
     });

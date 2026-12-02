@@ -101,6 +101,8 @@ export const field = sqliteTable(
     /** JSON; shape depends on `type` (see src/lib/fields.ts). */
     value: text('value').notNull(),
     builtinKey: text('builtin_key', { enum: ['birthday', 'home_address'] }),
+    /** Date fields: remind this many days before each yearly occurrence (0 = on the day). Null = no reminder. */
+    remindDaysBefore: integer('remind_days_before'),
     position: integer('position').notNull().default(0),
     ...timestamps,
   },

@@ -125,6 +125,7 @@ export function listPersonDates(profileIds?: readonly string[]): PersonDate[] {
       label: f.builtinKey === 'birthday' ? 'Birthday' : f.label,
       isBirthday: f.builtinKey === 'birthday',
       value,
+      remind: f.remindDaysBefore,
     });
   }
   return out;

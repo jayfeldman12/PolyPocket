@@ -69,6 +69,14 @@
           "calendarPermission": "PolyPocket shows the calendars you connect to people. It reads their events and never changes them; nothing leaves this device.",
           "remindersPermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#7C5CFA",
+          "enableRemoteNotifications": false
+        }
       ]
     ],
     "experiments": {

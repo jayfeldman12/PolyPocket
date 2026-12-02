@@ -16,10 +16,14 @@ import {
   type FieldValueMap,
   formatFieldValue,
   mapUrls,
+  defaultReminder,
+  type Reminder,
+  reminderTitle,
 } from '@/lib/fields';
 import { radius, space, useTheme } from '@/theme';
 
 import { DateField } from './DateField';
+import { ReminderField } from './ReminderField';
 import { Icon, type IconKey } from './Icon';
 import { showOptions } from './OptionSheet';
 import { AppText, Chip, IconButton, TextField } from './ui';
@@ -64,12 +68,15 @@ export function FieldDisplayRow({
   value,
   icon,
   copyable = true,
+  remind,
 }: {
   type: FieldType;
   label: string;
   value: FieldValue;
   icon?: IconKey;
   copyable?: boolean;
+  /** Date fields with a reminder show when it is. */
+  remind?: Reminder;
 }) {
   const t = useTheme();
   const text = formatFieldValue(type, value);
@@ -81,7 +88,7 @@ export function FieldDisplayRow({
     <Pressable
       onLongPress={copyable ? copy : undefined}
       accessibilityHint="Long press to copy"
-      accessibilityLabel={`${label || FIELD_TYPE_META[type].name}: ${text}`}
+      accessibilityLabel={`${label || FIELD_TYPE_META[type].name}: ${text}${remind != null ? `. Reminder: ${reminderTitle(remind).toLowerCase()}` : ''}`}
       style={styles.displayRow}>
       <View style={[styles.iconBubble, { backgroundColor: t.accentSoft }]}>
         <Icon name={icon ?? FIELD_TYPE_META[type].icon} size={16} color={t.accent} />
@@ -91,6 +98,14 @@ export function FieldDisplayRow({
           {label || FIELD_TYPE_META[type].name}
         </AppText>
         <AppText selectable>{text}</AppText>
+        {remind != null && (
+          <View style={styles.remind}>
+            <Icon name="bell" size={12} color={t.textMuted} />
+            <AppText variant="small" color="muted">
+              {reminderTitle(remind)}
+            </AppText>
+          </View>
+        )}
       </View>
       {actions.map((a) => (
         <IconButton
@@ -212,6 +227,14 @@ export function FieldEditRow({
         </View>
       )}
       <ValueInput draft={draft} onChange={(value) => onChange({ ...draft, value })} />
+      {draft.type === 'date' && (
+        <ReminderField
+          // Until chosen, a new date follows its label (anniversaries remind on the day).
+          value={draft.remind !== undefined ? draft.remind : defaultReminder(draft.label)}
+          onChange={(remind) => onChange({ ...draft, remind })}
+          what={draft.label || 'this date'}
+        />
+      )}
     </View>
   );
 }
@@ -223,4 +246,5 @@ const styles = StyleSheet.create({
   editCard: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.md, padding: space.md, gap: space.sm },
   editHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  remind: { flexDirection: 'row', alignItems: 'center', gap: 4 },
 });

@@ -131,6 +131,24 @@ export const BUILTIN_FIELDS: Record<BuiltinKey, { type: FieldType; label: string
   home_address: { type: 'address', label: 'Home' },
 };
 
+/**
+ * Date reminders: days before each yearly occurrence (0 = on the day), or null for none.
+ * Stored per field, so renaming a field doesn't change it.
+ */
+export type Reminder = number | null;
+export const REMINDER_CHOICES: { value: Reminder; title: string }[] = [
+  { value: null, title: 'No reminder' },
+  { value: 0, title: 'On the day' },
+  { value: 1, title: '1 day before' },
+  { value: 7, title: '1 week before' },
+];
+export const reminderTitle = (r: Reminder) => REMINDER_CHOICES.find((c) => c.value === r)?.title ?? `${r} days before`;
+
+/** The reminder a new date field starts with: anniversaries on the day, other dates none. */
+export function defaultReminder(label: string): Reminder {
+  return /anniversar/i.test(label) ? 0 : null;
+}
+
 export function emptyValue(type: FieldType): FieldValue {
   switch (type) {
     case 'text':

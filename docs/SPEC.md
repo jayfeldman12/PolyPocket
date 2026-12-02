@@ -399,10 +399,12 @@ Severity details ("anaphylactic, carries an EpiPen") go in the item's note. Migr
 
 Roughly in priority order.
 
-### 8.1 Important dates & notifications
-- Any `date` field can have **Remind me** turned on, with a lead time (on the day, 1 day, 1 week before).
-- Uses **local** notifications only (`expo-notifications`), never remote push.
-- iOS allows at most 64 pending local notifications, so schedule the next ~50 upcoming reminders and reschedule whenever the app opens or dates change.
+### 8.1 Date reminders (built)
+- **Per date, not per label:** every `date` field has `field.remind_days_before` (null = no reminder, 0 = on the day, 1, 7). Renaming a field doesn't change it. Defaults: a birthday reminds on the day; a new date field whose label contains "anniversary" reminds on the day (decided once, when it's first saved); other dates have none. Migration 0008 (and backup upgrader 8) turned reminders on for existing birthdays and anniversary-labeled dates. A shared profile merged in keeps each existing date's reminder.
+- **Editing:** a "🔔 On the day ▾" pill under the birthday and under each custom date in the Info editor (No reminder / On the day / 1 day before / 1 week before); the Info display shows it under the date.
+- **Settings → Reminders:** on/off (default on), time of day (default 9 AM; a few preset times), **Show names** (default on: "🎂 Sam's birthday" / "💞 Sam · Anniversary (5 years)"; off: "🎂 A birthday" / "🗓️ A date to remember", so nothing private shows on the lock screen), permission status with **Allow notifications** / **Open Settings**, and the next reminders ("Coming up").
+- **Scheduling** (src/lib/reminders.ts, pure and tested; src/features/reminders/scheduler.ts): local notifications only (`expo-notifications`, `enableRemoteNotifications: false`; no server or push token). The next two occurrences of each reminded date, soonest first, at most 50 (iOS allows 64 pending). Rebuilt at launch, when the app returns to the foreground, after data changes (debounced) and when reminder settings change; only changed ones are cancelled or added. Android channel "Birthdays & dates" (high importance). No exact-alarm permission, so Android may deliver up to an hour after the set time to save battery (the screen says so). The first time a date with a reminder is saved, PolyPocket asks "Get reminders?" (once, never at launch): **Turn on** continues to the system's notification permission; **No thanks**, or refusing that permission, turns reminders off. Any choice on the Reminders screen counts as having been asked (`setting.remindersAsked`); if notifications are already allowed it doesn't ask.
+- **Tapping** a reminder opens that person over the People list (you: the Me tab). The handled response is cleared so it can't reopen on a later launch.
 
 ### 8.2 My profile & sharing
 - **Built:** a `self` profile (created at startup, named "Me") shown in the **Me** tab with the same screen and tabs as everyone else, plus a Settings gear. No Delete button.
@@ -447,7 +449,7 @@ Roughly in priority order.
   - **With you** (on by default): your own calendar stays in the view whatever the filter, since finding time with someone is the point.
 - While the phone's calendars are first read for a view, a "Loading calendars…" spinner shows (not on background refreshes, which keep the current events). Events are read when the view appears, when the app returns to the foreground, and on pull to refresh. No access, missing calendars and errors are explained in place, with **Allow access** / **Open Settings**.
 - Logic is pure and tested in src/lib/calendar.ts; the phone side is src/lib/deviceCalendar.ts.
-- **Not yet:** reminders for dates (§8.1).
+- **Reminders** for dates: §8.1.
 
 ### 8.5 Table tab (built: food and calendar views)
 - A bottom tab (**Table**, after Web) that shows one kind of information across many people at once. It uses only existing tables.
@@ -504,3 +506,4 @@ Resolved 2026-11-27:
 15. **Food names aren't merged automatically** (2026-12-01). Case and spacing already match, and autocomplete steers toward existing names; typos are left for the user to fix.
 16. **Tabs: People · Web · Table · Me** (2026-12-01).
 17. **Sharing merges by meaning, never deletes, and asks on conflicts** (2026-12-02). Received profiles default to new people; merging (including into yourself) adds what's new and lets you choose per conflict. Labels, notes, other photos, connections and calendars stay private. The share file isn't encrypted.
+18. **Reminders live on each date** (2026-12-02), not derived from the label, so renaming a date keeps its reminder; names show in notifications by default with a setting to hide them; 9 AM default.

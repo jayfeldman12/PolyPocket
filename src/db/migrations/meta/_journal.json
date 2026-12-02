@@ -57,6 +57,13 @@
       "when": 1796185215726,
       "tag": "0007_calendar_links",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796232407194,
+      "tag": "0008_date_reminders",
+      "breakpoints": true
     }
   ]
 }

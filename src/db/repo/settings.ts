@@ -11,6 +11,12 @@ export interface SettingsShape {
   backupReminderSnoozedUntil: string | null;
   /** Shares (from QR links) already imported, newest last; see shareFingerprint. */
   importedShares: string[];
+  /** Date reminders (src/lib/reminders.ts). */
+  remindersEnabled: boolean;
+  reminderTime: { hour: number; minute: number };
+  reminderShowNames: boolean;
+  /** Whether the user has been asked (or has chosen in Settings) about date reminders. */
+  remindersAsked: boolean;
 }
 
 const DEFAULTS: SettingsShape = {
@@ -19,6 +25,10 @@ const DEFAULTS: SettingsShape = {
   backupReminderEnabled: true,
   backupReminderSnoozedUntil: null,
   importedShares: [],
+  remindersEnabled: true,
+  reminderTime: { hour: 9, minute: 0 },
+  reminderShowNames: true,
+  remindersAsked: false,
 };
 
 export function getSetting<K extends keyof SettingsShape>(key: K): SettingsShape[K] {

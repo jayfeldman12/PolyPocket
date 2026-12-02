@@ -7,6 +7,7 @@ import { EmojiField } from '@/components/EmojiField';
 import { FormScroll } from '@/components/FormScroll';
 import { FieldDisplayRow, FieldEditRow, newFieldDraft, pickFieldType } from '@/components/fields';
 import { LabelEditor } from '@/components/LabelEditor';
+import { ReminderField } from '@/components/ReminderField';
 import { ReorderRows } from '@/components/ReorderRows';
 import { Icon } from '@/components/Icon';
 import { AppText, Button, Card, Divider, IconButton, Section, TextField, ToggleRow } from '@/components/ui';
@@ -25,6 +26,8 @@ import { newId } from '@/db/util';
 import { type EditorRef, useEditorHandle } from '@/features/editing';
 import { CalendarPicker } from '@/features/calendar/CalendarPicker';
 import { ConnectionsSection } from '@/features/person/ConnectionsSection';
+import { askForRemindersIfNeeded } from '@/features/reminders/scheduler';
+import { defaultReminder } from '@/lib/fields';
 import type { CalendarDraft } from '@/db/repo/calendars';
 import { space, useTheme } from '@/theme';
 
@@ -51,7 +54,9 @@ export function InfoDisplay({ personId, onEdit }: { personId: string; onEdit: ()
       {hasCore && (
       <Card style={{ gap: 0, paddingVertical: space.sm }}>
         {p.pronouns && <FieldDisplayRow type="text" label="Pronouns" value={{ text: p.pronouns }} icon="person" />}
-        {info.birthday && <FieldDisplayRow type="date" label="Birthday" value={info.birthday.value} icon="cake" />}
+        {info.birthday && (
+          <FieldDisplayRow type="date" label="Birthday" value={info.birthday.value} icon="cake" remind={info.birthday.remind} />
+        )}
         {info.homeAddress && (
           <FieldDisplayRow type="address" label="Home" value={{ address: info.homeAddress.value }} icon="home" />
         )}
@@ -82,7 +87,7 @@ export function InfoDisplay({ personId, onEdit }: { personId: string; onEdit: ()
           {info.fields.map((f, i) => (
             <View key={f.id}>
               {i > 0 && <Divider />}
-              <FieldDisplayRow type={f.type} label={f.label} value={f.value} />
+              <FieldDisplayRow type={f.type} label={f.label} value={f.value} remind={f.remind} />
             </View>
           ))}
         </Card>
@@ -137,6 +142,11 @@ export function InfoEditor({
       } finally {
         saving.current = false;
       }
+      // The first date with a reminder is the moment to ask for notifications.
+      const reminds =
+        (draft.birthday.value && draft.birthday.remind !== null) ||
+        draft.fields.some((f) => f.type === 'date' && (f.remind !== undefined ? f.remind : defaultReminder(f.label)) !== null);
+      if (reminds) void askForRemindersIfNeeded();
       onSaved(id);
       return true;
     },
@@ -206,6 +216,13 @@ export function InfoEditor({
           value={draft.birthday.value}
           onChange={(value) => set('birthday', { ...draft.birthday, value })}
         />
+        {draft.birthday.value && (
+          <ReminderField
+            value={draft.birthday.remind === undefined ? 0 : draft.birthday.remind}
+            onChange={(remind) => set('birthday', { ...draft.birthday, remind })}
+            what="their birthday"
+          />
+        )}
         <TextField
           label="Home address"
           value={draft.homeAddress.value}

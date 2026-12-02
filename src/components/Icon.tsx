@@ -29,6 +29,8 @@ const ICONS = {
   reorder: { ios: 'arrow.up.arrow.down', android: 'swap_vert' },
   calendar: { ios: 'calendar', android: 'calendar_month' },
   share: { ios: 'square.and.arrow.up', android: 'share' },
+  bell: { ios: 'bell.fill', android: 'notifications' },
+  bellOff: { ios: 'bell.slash', android: 'notifications_off' },
   back: { ios: 'chevron.left', android: 'chevron_left' },
   // Field types
   text: { ios: 'textformat', android: 'badge' },

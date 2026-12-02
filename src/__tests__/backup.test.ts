@@ -70,6 +70,7 @@ function sampleData(): BackupData {
         label: 'Birthday',
         value: '{"month":3,"day":4}',
         builtinKey: 'birthday',
+        remindDaysBefore: 0,
         position: 0,
         createdAt: ts,
         updatedAt: ts,
@@ -235,6 +236,24 @@ describe('backup payload', () => {
     const parsed = parsePayload(buildPayload(contents), CURRENT_SCHEMA_VERSION);
     expect(parsed.data.profile[0]).toMatchObject({ webX: null, webY: null });
     expect(parsed.data.connection[0]).toMatchObject({ id: 'c1', tentative: false });
+  });
+
+  it('upgrades schema-8 backups: birthday and anniversary reminders on', () => {
+    const contents = sampleContents();
+    contents.manifest.schemaVersion = 8;
+    const base = contents.data.field[0];
+    contents.data.field = [
+      { ...base, id: 'b', type: 'date', label: 'Birthday', builtinKey: 'birthday', value: '{"month":1,"day":2}' },
+      { ...base, id: 'a', type: 'date', label: 'Our anniversary', builtinKey: null, value: '{"month":1,"day":2}' },
+      { ...base, id: 'o', type: 'date', label: 'First met', builtinKey: null, value: '{"month":1,"day":2}' },
+    ];
+    for (const f of contents.data.field) delete (f as Partial<typeof f>).remindDaysBefore;
+    const parsed = parsePayload(buildPayload(contents), CURRENT_SCHEMA_VERSION);
+    expect(parsed.data.field.map((f) => [f.id, f.remindDaysBefore])).toEqual([
+      ['b', 0],
+      ['a', 0],
+      ['o', null],
+    ]);
   });
 
   it('upgrades schema-5 backups: people ordered oldest first', () => {

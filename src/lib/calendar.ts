@@ -80,6 +80,8 @@ export interface PersonDate {
   label: string;
   isBirthday: boolean;
   value: DateValue;
+  /** Days before to remind (0 = on the day), or null for none. */
+  remind?: number | null;
 }
 
 /** "Sam’s birthday", "Your birthday", "Sam · Anniversary (5 years)". */
@@ -92,14 +94,21 @@ export function dateTitle(d: PersonDate, year: number): string {
   return `${d.isSelf ? 'You' : d.name} · ${label}${years > 0 ? ` (${years} ${years === 1 ? 'year' : 'years'})` : ''}`;
 }
 
+export const dateEmoji = (d: Pick<PersonDate, 'isBirthday' | 'label'>) =>
+  d.isBirthday ? '🎂' : /anniversar/i.test(d.label) ? '💞' : '🗓️';
+
+/** The date `d` falls on in `year` (Feb 29 falls on Feb 28 in other years). */
+export function dateInYear(d: Pick<PersonDate, 'value'>, year: number): Date {
+  return new Date(year, d.value.month - 1, Math.min(d.value.day, daysInMonth(d.value.month, year)));
+}
+
 /** Each date's yearly occurrences in [from, to). Feb 29 falls on Feb 28 in other years. */
 export function annualOccurrences(dates: readonly PersonDate[], from: Date, to: Date): CalEvent[] {
   const out: CalEvent[] = [];
   for (const d of dates) {
     for (let year = from.getFullYear(); year <= to.getFullYear(); year++) {
       if (d.value.year !== undefined && year < d.value.year) continue;
-      const day = Math.min(d.value.day, daysInMonth(d.value.month, year));
-      const start = new Date(year, d.value.month - 1, day);
+      const start = dateInYear(d, year);
       if (start < startOfDay(from) || start >= to) continue;
       out.push({
         key: `date:${d.profileId}:${d.label}:${year}`,
@@ -113,7 +122,7 @@ export function annualOccurrences(dates: readonly PersonDate[], from: Date, to: 
         location: null,
         notes: null,
         calendarTitle: null,
-        source: { kind: 'date', emoji: d.isBirthday ? '🎂' : /anniversar/i.test(d.label) ? '💞' : '🗓️', isBirthday: d.isBirthday },
+        source: { kind: 'date', emoji: dateEmoji(d), isBirthday: d.isBirthday },
       });
     }
   }

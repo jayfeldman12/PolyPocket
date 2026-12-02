@@ -47,6 +47,17 @@ const upgraders: Record<number, (data: Data) => Data> = {
   5: (d) => ({ ...d, profile: peopleOldestFirst(d.profile ?? []) }),
   // 6 → 7 (0006_label_order): labels gained sortOrder, in the order they were created.
   6: (d) => ({ ...d, label: inCreationOrder(d.label ?? []) }),
+  // 7 → 8 (0007_calendar_links): the new calendarLink table is filled in as empty below.
+  // 8 → 9 (0008_date_reminders): fields gained remindDaysBefore; birthdays and anniversaries
+  // get a reminder on the day.
+  8: (d) => ({
+    ...d,
+    field: (d.field ?? []).map((raw) => {
+      const f = raw as { type: string; label: string; builtinKey: string | null };
+      const on = f.type === 'date' && (f.builtinKey === 'birthday' || /anniversar/i.test(f.label));
+      return { remindDaysBefore: on ? 0 : null, ...(raw as object) };
+    }),
+  }),
 };
 
 type SortableProfile = { id: string; kind: string; createdAt: string; sortOrder: number };

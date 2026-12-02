@@ -9,6 +9,7 @@ import { destroyAllData, openAppDatabase } from '@/db/client';
 import { notifyDataChanged, useDbQuery } from '@/db/live';
 import { listLabels } from '@/db/repo/labels';
 import { getSetting, setSetting } from '@/db/repo/settings';
+import { formatTime } from '@/lib/calendar';
 import { relativeTime } from '@/lib/text';
 import { space, useTheme } from '@/theme';
 
@@ -59,6 +60,8 @@ export default function SettingsScreen() {
   const lastBackupAt = useDbQuery(() => getSetting('lastBackupAt'));
   const reminderEnabled = useDbQuery(() => getSetting('backupReminderEnabled'));
   const labelCount = useDbQuery(() => listLabels().length);
+  const remindersOn = useDbQuery(() => getSetting('remindersEnabled'));
+  const reminderTime = useDbQuery(() => getSetting('reminderTime'));
 
   return (
     <FormScroll
@@ -84,6 +87,21 @@ export default function SettingsScreen() {
             description="A gentle nudge on the home screen when it's been a while."
             value={reminderEnabled}
             onValueChange={(v) => setSetting('backupReminderEnabled', v)}
+          />
+        </Card>
+      </Section>
+
+      <Section title="Reminders">
+        <Card style={{ gap: 0 }}>
+          <ListRow
+            title="Date reminders"
+            subtitle={
+              remindersOn
+                ? `On · ${formatTime(new Date(2000, 0, 1, reminderTime.hour, reminderTime.minute))}`
+                : 'Off'
+            }
+            icon="bell"
+            onPress={() => router.push('/settings/reminders')}
           />
         </Card>
       </Section>

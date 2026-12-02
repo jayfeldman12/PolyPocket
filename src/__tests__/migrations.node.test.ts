@@ -134,4 +134,21 @@ describe('migrations', () => {
     expect(db.prepare('SELECT id FROM label ORDER BY sort_order').all().map((r) => r.id)).toEqual(['b', 'a']);
     db.close();
   });
+
+  it('turns on reminders for birthdays and anniversaries only (0008_date_reminders)', () => {
+    const db = migratedDb(8);
+    db.prepare("INSERT INTO profile (id, kind, name) VALUES ('p', 'person', 'Sam')").run();
+    const add = (id: string, type: string, label: string, builtin: string | null) =>
+      db
+        .prepare('INSERT INTO field (id, profile_id, type, label, value, builtin_key) VALUES (?, ?, ?, ?, ?, ?)')
+        .run(id, 'p', type, label, '{}', builtin);
+    add('bday', 'date', 'Birthday', 'birthday');
+    add('anniv', 'date', 'Dating Anniversary', null);
+    add('met', 'date', 'First met', null);
+    add('note', 'text', 'Anniversary gift idea', null);
+    migratedDb(undefined, db, 8);
+    const rows = Object.fromEntries(db.prepare('SELECT id, remind_days_before AS r FROM field').all().map((r) => [r.id, r.r]));
+    expect(rows).toEqual({ bday: 0, anniv: 0, met: null, note: null });
+    db.close();
+  });
 });

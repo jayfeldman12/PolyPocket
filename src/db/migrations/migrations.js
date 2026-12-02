@@ -9,6 +9,7 @@ import m0004 from './0004_web_layout.sql';
 import m0005 from './0005_people_oldest_first.sql';
 import m0006 from './0006_label_order.sql';
 import m0007 from './0007_calendar_links.sql';
+import m0008 from './0008_date_reminders.sql';
 
   export default {
     journal,
@@ -20,7 +21,8 @@ m0003,
 m0004,
 m0005,
 m0006,
-m0007
+m0007,
+m0008
     }
   }
   

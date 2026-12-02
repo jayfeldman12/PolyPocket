@@ -16,6 +16,8 @@ import { ensureSelfId } from '@/db/repo/connections';
 import { sweepOrphanPhotoFiles } from '@/db/repo/photos';
 import { setSetting } from '@/db/repo/settings';
 import { DatabaseProblemScreen } from '@/features/DatabaseProblemScreen';
+import { ReminderTaps } from '@/features/reminders/ReminderTaps';
+import { startReminders } from '@/features/reminders/scheduler';
 import { cleanUpExportedBackups } from '@/lib/backup/service';
 import { selfCheckNativeKdf } from '@/lib/native';
 import { useTheme } from '@/theme';
@@ -31,6 +33,7 @@ function afterOpen() {
   } catch {
     // Housekeeping only.
   }
+  startReminders();
   if (__DEV__) {
     selfCheckNativeKdf().then((r) => console.log(`[PolyPocket] native KDF self-check: ${r}`));
   }
@@ -106,6 +109,7 @@ export default function RootLayout() {
               />
               <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
               <Stack.Screen name="settings/labels" options={{ title: 'Labels' }} />
+              <Stack.Screen name="settings/reminders" options={{ title: 'Reminders' }} />
               <Stack.Screen name="connection/edit" options={{ presentation: 'modal', title: 'Connection' }} />
               <Stack.Screen name="backup/export" options={{ presentation: 'modal', title: 'Back up' }} />
               <Stack.Screen name="backup/restore" options={{ presentation: 'modal', title: 'Restore' }} />
@@ -118,6 +122,7 @@ export default function RootLayout() {
           <OptionSheetHost />
           <AvatarPositionerHost />
           <ToastHost />
+          {result?.status === 'ready' && <ReminderTaps />}
         </ThemeProvider>
       </SafeAreaProvider>
       </KeyboardProvider>
