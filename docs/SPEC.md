@@ -342,7 +342,7 @@ Severity details ("anaphylactic, carries an EpiPen") go in the item's note. Migr
   - Backup reminder toggle
   - Explainer: "Your data only lives on this phone. Uninstalling the app or losing your phone deletes it unless you have a backup."
 - **Labels:** rename and delete. Deleting a label removes it from everyone, after confirmation.
-- **About:** version, plus a privacy statement ("PolyPocket never connects to the internet. Nothing leaves your device unless you export it.").
+- **About:** version, plus a privacy statement ("PolyPocket never connects to the internet. Nothing leaves your device unless you export it.") and **Privacy policy**, which shows the bundled policy (src/lib/privacyPolicy.ts) with links to its published copy (`PRIVACY.md` on GitHub, the URL given to the app stores) and the source code. Those links open the browser only when tapped, like other links (§3.5).
 - **Delete all data** (destructive, with typed confirmation).
 
 ---

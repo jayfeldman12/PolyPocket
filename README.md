@@ -2,7 +2,7 @@
 
 A private, local-only iOS and Android app for keeping track of the people in your life: names, pronouns, birthdays, labels, diets, system members, notes and photos. All data stays on the device in an encrypted database.
 
-The product and technical spec is in [docs/SPEC.md](docs/SPEC.md).
+The product and technical spec is in [docs/SPEC.md](docs/SPEC.md). The privacy policy is in [PRIVACY.md](PRIVACY.md).
 
 ## Requirements
 
@@ -86,3 +86,8 @@ Migrations run at startup inside a transaction, after a snapshot copy of the DB 
 - Don't add analytics, crash reporting or anything else that makes network requests.
 - Before adding a dependency, check that it doesn't phone home.
 - Photos are displayed with `cachePolicy="memory"` so the image library never writes copies to disk.
+- The privacy policy's source is `src/lib/privacyPolicy.ts` (shown in Settings → Privacy policy). If a change affects what it says, update it and its effective date, then regenerate [PRIVACY.md](PRIVACY.md); a test fails if the two differ.
+
+## License
+
+PolyPocket is open source under the [MIT License](LICENSE).

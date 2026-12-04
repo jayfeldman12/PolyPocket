@@ -75,6 +75,7 @@
     "test": "jest",
     "db:generate": "drizzle-kit generate"
   },
+  "license": "MIT",
   "private": true,
   "jest": {
     "projects": [

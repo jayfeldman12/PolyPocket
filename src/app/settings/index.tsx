@@ -136,7 +136,7 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title="Privacy">
-        <Card>
+        <Card style={{ gap: space.sm }}>
           <AppText>
             PolyPocket never connects to the internet. Your data is encrypted on this phone, and nothing leaves it unless
             you export a backup or share profiles yourself.
@@ -144,6 +144,8 @@ export default function SettingsScreen() {
           <AppText variant="small" color="muted">
             Version {Constants.expoConfig?.version ?? '?'}
           </AppText>
+          <Divider />
+          <ListRow title="Privacy policy" icon="lock" onPress={() => router.push('/settings/privacy')} />
         </Card>
       </Section>
 

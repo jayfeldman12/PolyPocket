@@ -110,6 +110,7 @@ export default function RootLayout() {
               <Stack.Screen name="settings/index" options={{ title: 'Settings' }} />
               <Stack.Screen name="settings/labels" options={{ title: 'Labels' }} />
               <Stack.Screen name="settings/reminders" options={{ title: 'Reminders' }} />
+              <Stack.Screen name="settings/privacy" options={{ title: 'Privacy policy' }} />
               <Stack.Screen name="connection/edit" options={{ presentation: 'modal', title: 'Connection' }} />
               <Stack.Screen name="backup/export" options={{ presentation: 'modal', title: 'Back up' }} />
               <Stack.Screen name="backup/restore" options={{ presentation: 'modal', title: 'Restore' }} />
